@@ -81,7 +81,8 @@ function levels(){const bs=S.map(([k])=>{const b=document.createElement('button'
 function paint(){R.forEach(r=>{r.sw.innerHTML=st[r.c]&&idx(st[r.c])>=0?`<svg width="24" height="24" viewBox="0 0 34 34" aria-hidden="true">${ic(st[r.c],17,17,15)}</svg>`:''});ap();try{localStorage.shindo=JSON.stringify(st)}catch(e){}}
 function set(cs){hist.push({...st});const all=cs.every(c=>(st[c]||'')==cur);cs.forEach(c=>{if(!cur||all)delete st[c];else st[c]=cur});paint()}
 const svg=$('#svg'),g=$('#g'),tip=$('#tip');let T={k:1,x:0,y:0};
-const size=()=>Math.min(17,Math.max(8,T.k*12));
+const size=()=>Math.min(svg.clientWidth,svg.clientHeight)*.02;
+new ResizeObserver(()=>{if(D)ap()}).observe(svg);
 const marks=()=>R.filter(r=>idx(st[r.c])>=0).sort((a,b)=>idx(st[a.c])-idx(st[b.c]));
 function ap(){g.setAttribute('transform',`translate(${T.x} ${T.y}) scale(${T.k})`);
  $('#ics').innerHTML=marks().map(r=>ic(st[r.c],T.x+px(r.x)*T.k,T.y+py(r.y)*T.k,size())).join('');
