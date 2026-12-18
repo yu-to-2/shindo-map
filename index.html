@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
 <style>
 /* layout: map left, intensity picker + epicenter + area list right; stacks on phones */
-:root{--bg:#e9eef3;--panel:#fff;--fg:#132033;--mut:#5b6b7f;--line:#d3dce6;--acc:#1558b0;--sea:#0b1b33;
+:root{--bg:#e9eef3;--panel:#fff;--fg:#132033;--mut:#5b6b7f;--line:#d3dce6;--acc:#1558b0;--sea:#173f6e;
 --font:"Noto Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#070d18;--panel:#111b2c;--fg:#e8eef7;--mut:#93a3b9;--line:#263449;--acc:#6ba6f5;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#070d18;--panel:#111b2c;--fg:#e8eef7;--mut:#93a3b9;--line:#263449;--acc:#6ba6f5;color-scheme:dark}
@@ -50,7 +50,7 @@ input{min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid
 <h1>震度速報マップ作成</h1>
 <div class="wrap">
  <div class="map">
-  <svg id="svg" aria-label="震度速報の地図"><g id="g"></g><g id="ep" display="none" pointer-events="none"><path d="M-10-10L10 10M-10 10L10-10" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M-10-10L10 10M-10 10L10-10" stroke="#e60012" stroke-width="4.5" stroke-linecap="round" fill="none"/></g><g id="ics" pointer-events="none"></g></svg>
+  <svg id="svg" aria-label="震度速報の地図"><g id="gs" pointer-events="none"></g><g id="g"></g><g id="ep" display="none" pointer-events="none"><path d="M-10-10L10 10M-10 10L10-10" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M-10-10L10 10M-10 10L10-10" stroke="#e60012" stroke-width="4.5" stroke-linecap="round" fill="none"/></g><g id="ics" pointer-events="none"></g></svg>
   <div class="views" id="views"></div>
   <div class="tip" id="tip" hidden></div>
   <div class="hint" id="hint" hidden>震源地にしたい場所をタップ</div>
@@ -69,10 +69,11 @@ input{min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid
 </div>
 <script>
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
-const S=[['1','#F2F2FF','#111'],['2','#00AAFF','#111'],['3','#0041FF','#fff'],['4','#FAE696','#111'],['5-','#FFE600','#111'],['5+','#FF9900','#111'],['6-','#FF2800','#fff'],['6+','#A50021','#fff'],['7','#B40068','#fff']];
+const S=[['1','#F2F2FF','#111'],['2','#00AAFF','#111'],['3','#9AE600','#111'],['4','#FAE696','#111'],['5-','#FFE600','#111'],['5+','#FF9900','#111'],['6-','#FF2800','#fff'],['6+','#A50021','#fff'],['7','#B40068','#fff']];
 const idx=k=>S.findIndex(s=>s[0]==k);
 function ic(k,x,y,r){const[,b,f]=S[idx(k)],t=k[1],q=k=='7',n=v=>v.toFixed(1),F='font-family="Arial,sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central"';
- let h=`<rect x="${n(x-r)}" y="${n(y-r)}" width="${n(2*r)}" height="${n(2*r)}" rx="${n(r*.25)}" fill="${b}" stroke="${q?'#FFFF00':'#fff'}" stroke-width="${n(r*(q?.2:.1))}"/><text x="${n(t?x-r*.22:x)}" y="${n(y+r*.08)}" fill="${f}" font-size="${n(r*1.45)}" ${F}>${k[0]}</text>`;
+ const bv=(x0,y0,x1,y1,e,c)=>{const pt=v=>v.map(c=>n(c[0])+','+n(c[1])).join(' ');return `<rect x="${n(x0)}" y="${n(y0)}" width="${n(x1-x0)}" height="${n(y1-y0)}" fill="${c}"/><polygon points="${pt([[x0,y0],[x1,y0],[x1-e,y0+e],[x0+e,y0+e],[x0+e,y1-e],[x0,y1]])}" fill="#fff" fill-opacity=".5"/><polygon points="${pt([[x1,y1],[x0,y1],[x0+e,y1-e],[x1-e,y1-e],[x1-e,y0+e],[x1,y0]])}" fill="#000" fill-opacity=".3"/>`},w=r*.26,e=r*.16;
+ let h=(q?bv(x-r,y-r,x+r,y+r,w*.55,'#FFFF00')+`<rect x="${n(x-r+w)}" y="${n(y-r+w)}" width="${n(2*(r-w))}" height="${n(2*(r-w))}" fill="${b}"/>`:bv(x-r,y-r,x+r,y+r,e,b))+`<text x="${n(t?x-r*.22:x)}" y="${n(y+r*.08)}" fill="${f}" font-size="${n(r*1.45)}" ${F}>${k[0]}</text>`;
  if(t)h+=`<text x="${n(x+r*.56)}" y="${n(y-r*.4)}" fill="${f}" font-size="${n(r*1.05)}" ${F}>${t=='-'?'\u2212':'+'}</text>`;return h}
 const badge=k=>`<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">${ic(k,17,17,15)}</svg>`;
 let cur='4',st={},hist=[],R=[],D=null,E=null;
@@ -88,7 +89,8 @@ const svg=$('#svg'),g=$('#g'),tip=$('#tip');let T={k:1,x:0,y:0};
 const size=()=>Math.min(svg.clientWidth,svg.clientHeight)*.02;
 new ResizeObserver(()=>{if(D)ap()}).observe(svg);
 const marks=()=>R.filter(r=>idx(st[r.c])>=0).sort((a,b)=>idx(st[a.c])-idx(st[b.c]));
-function ap(){g.setAttribute('transform',`translate(${T.x} ${T.y}) scale(${T.k})`);
+const SH=[['#gs',2.8,3.4,'#02060e',.9]];
+function ap(){g.setAttribute('transform',`translate(${T.x} ${T.y}) scale(${T.k})`);for(const[q,dx,dy]of SH)$(q).setAttribute('transform',`translate(${T.x+dx} ${T.y+dy}) scale(${T.k})`);
  $('#ics').innerHTML=marks().map(r=>ic(st[r.c],T.x+px(r.x)*T.k,T.y+py(r.y)*T.k,size())).join('');
  const m=$('#ep');m.setAttribute('display',E?'inline':'none');if(E)m.setAttribute('transform',`translate(${T.x+px(E[1])*T.k} ${T.y+py(E[0])*T.k})`)}
 function fit(b){const w=svg.clientWidth,h=svg.clientHeight,x0=px(b[0]),x1=px(b[2]),y0=py(b[3]),y1=py(b[1]);
@@ -119,6 +121,7 @@ function build(){
  R=D.r.map(r=>{const e=mk(r.l.map(path).join(''),'a rg');e.dataset.c=r.c;
   e.onpointermove=ev=>{if(P.size)return;const b=svg.getBoundingClientRect();tip.textContent=r.n;tip.hidden=false;tip.style.left=Math.min(ev.clientX-b.left+14,b.width-tip.offsetWidth-4)+'px';tip.style.top=(ev.clientY-b.top+16)+'px';e.classList.add('hov')};
   e.onpointerleave=()=>{tip.hidden=true;e.classList.remove('hov')};return{...r,el:e}});
+ for(const[q,,,c,o]of SH){for(const p of g.children){const e=document.createElementNS(NS,'path');e.setAttribute('d',p.getAttribute('d'));e.setAttribute('fill',c);e.setAttribute('fill-opacity',o);$(q).append(e)}}
  levels();list();paint();fit(V[0][1]);
 }
 function list(){const q=$('#q').value.trim(),gs=new Map;
@@ -143,7 +146,9 @@ $('#epf').onsubmit=e=>{e.preventDefault();const a=num('#lat'),o=num('#lon');
  $('#msg').textContent=`震源を表示しました（北緯${a}度、東経${o}度）`};
 $('#epdel').onclick=()=>{setEp(null);$('#lat').value=$('#lon').value='';$('#msg').textContent='震源を消しました。'};
 function render(){const w=svg.clientWidth,h=svg.clientHeight;
- let m=`<svg xmlns="${NS}" width="${w*2}" height="${h*2}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#0b1b33"/><g transform="${g.getAttribute('transform')}">`;
+ let m=`<svg xmlns="${NS}" width="${w*2}" height="${h*2}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="#173f6e"/>`;
+ for(const[q,dx,dy,c,o]of SH){m+=`<g transform="translate(${T.x+dx} ${T.y+dy}) scale(${T.k})" fill="${c}" fill-opacity="${o}">`;for(const p of $(q).children)m+=`<path d="${p.getAttribute('d')}"/>`;m+='</g>'}
+ m+=`<g transform="${g.getAttribute('transform')}">`;
  for(const p of g.children)m+=`<path d="${p.getAttribute('d')}" fill="#414d5e" stroke="#8fa0b6" stroke-width="${.6/T.k}" stroke-linejoin="round"/>`;
  m+='</g>'+(E?`<g transform="${$('#ep').getAttribute('transform')}">${$('#ep').innerHTML}</g>`:'')+$('#ics').innerHTML+'</svg>';
  return new Promise((ok,no)=>{const u=URL.createObjectURL(new Blob([m],{type:'image/svg+xml'})),im=new Image;
