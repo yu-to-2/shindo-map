@@ -1,6 +1,6 @@
 <!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style>
-<title>震度速報マップ作成</title>
-<meta name="claude:search" content="地震情報細分区域188区に震度1〜7を付けて震度速報の地図を作るツール。四角い震度アイコン、弱強は−と+、震源地の×印、PNG保存。earthquake seismic intensity map maker。">
+<title>震度分布マップ</title>
+<meta name="claude:search" content="地震情報細分区域188区に震度1〜7を付けて震度分布の地図を作るツール。四角い震度アイコン、弱強は−と+、震源地の×印、PNG保存。earthquake seismic intensity map maker。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap">
 <style>
@@ -48,10 +48,10 @@ input{min-width:0;box-sizing:border-box;background:var(--panel);border:1px solid
 .it i{flex:none;width:24px;height:24px;display:grid;place-items:center}
 @media (max-width:800px){.wrap{grid-template-columns:minmax(0,1fr)}.map{height:58vh;min-height:360px}.list{height:340px}}
 </style>
-<h1>震度速報マップ作成</h1>
+<h1>震度分布マップ</h1>
 <div class="wrap">
  <div class="map">
-  <svg id="svg" aria-label="震度速報の地図"><g id="gs" pointer-events="none"></g><g id="g"></g><g id="ep" display="none" pointer-events="none"><path d="M-10-10L10 10M-10 10L10-10" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M-10-10L10 10M-10 10L10-10" stroke="#e60012" stroke-width="4.5" stroke-linecap="round" fill="none"/></g><g id="ics" pointer-events="none"></g></svg>
+  <svg id="svg" aria-label="震度分布の地図"><g id="gs" pointer-events="none"></g><g id="g"></g><g id="ep" display="none" pointer-events="none"><path d="M-10-10L10 10M-10 10L10-10" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M-10-10L10 10M-10 10L10-10" stroke="#e60012" stroke-width="4.5" stroke-linecap="round" fill="none"/></g><g id="ics" pointer-events="none"></g></svg>
   <div class="views" id="views"></div>
   <div class="tip" id="tip" hidden></div>
   <div class="hint" id="hint" hidden>震源地にしたい場所をタップ</div>
@@ -160,18 +160,18 @@ function render(){const w=svg.clientWidth,h=svg.clientHeight;
 const JM='https://www.jma.go.jp/bosai/quake/data/';
 const dm=t=>{const m=/^([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/.exec(t||'');return m?[Math.round(+m[1]*1e3)/1e3,Math.round(+m[2]*1e3)/1e3]:null};
 async function eqLoad(e){const m=$('#msg');m.textContent='読み込み中…';
- try{const j=await(await fetch(JM+e.json,{cache:'no-store'})).json(),a={};
-  for(const p of j.Body?.Intensity?.Observation?.Pref||[])for(const r of p.Area||[])if(idx(r.MaxInt)>=0)a[r.Code]=r.MaxInt;
+ try{const r0=await fetch(JM+e.json,{cache:'no-store'});if(!r0.ok)throw Error('HTTP '+r0.status);const j=await r0.json(),a={};
+  for(const p of (j.Body?.Intensity||j.Body?.Earthquake?.Intensity)?.Observation?.Pref||[])for(const r of p.Area||[])if(idx(r.MaxInt)>=0)a[r.Code]=r.MaxInt;
   const known=new Set(R.map(r=>r.c)),n=Object.keys(a).filter(c=>known.has(c));
   if(!n.length){m.textContent='この地震には震度の区域データがありません。';return}
   hist.push({...st});st={};n.forEach(c=>st[c]=a[c]);
   const ep=dm(e.cod);if(ep){$('#lat').value=ep[0];$('#lon').value=ep[1];setEp(ep)}
   paint();m.textContent=`${e.at.slice(0,16).replace('T',' ')} ${e.anm||''} M${e.mag||'?'} の震度を読み込みました（${n.length}区域）。`}
- catch(x){m.textContent='読み込めませんでした。気象庁のデータに接続できないか、取得が許可されていません。'}}
+ catch(x){m.textContent='読み込めませんでした（'+(x&&x.message||x)+'）。'}}
 $('#eqf').onsubmit=async ev=>{ev.preventDefault();const d=$('#eqd').value,t=$('#eqt').value,m=$('#msg'),box=$('#eqr');box.replaceChildren();
  if(!d){m.textContent='日付を入れてください。';return}
  m.textContent='探しています…';let L;
- try{L=await(await fetch(JM+'list.json',{cache:'no-store'})).json()}catch(x){m.textContent='気象庁のデータに接続できませんでした。';return}
+ try{const r=await fetch(JM+'list.json',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);L=await r.json()}catch(x){m.textContent='気象庁のデータに接続できませんでした（'+(x&&x.message||x)+'）。';return}
  const t0=t?new Date(`${d}T${t}:00+09:00`).getTime():0,by={};
  for(const e of L){if(!e.json||!e.maxi||!e.eid)continue;const ms=new Date(e.at).getTime();
   if(t0?Math.abs(ms-t0)>5*6e4:e.at.slice(0,10)!=d)continue;
